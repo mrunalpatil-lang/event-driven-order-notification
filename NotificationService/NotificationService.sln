@@ -1,0 +1,54 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37216.2 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationService.API", "NotificationService.API\NotificationService.API.csproj", "{0405FA28-32E3-4364-A8C4-6224758F62F8}"
+	ProjectSection(ProjectDependencies) = postProject
+		{44DD89AB-1639-48FA-A29F-F68219DAC3FD} = {44DD89AB-1639-48FA-A29F-F68219DAC3FD}
+		{BFB35EBF-6378-42FE-ABAB-9108362BB030} = {BFB35EBF-6378-42FE-ABAB-9108362BB030}
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationService.Application", "NotificationService.Application\NotificationService.Application.csproj", "{44DD89AB-1639-48FA-A29F-F68219DAC3FD}"
+	ProjectSection(ProjectDependencies) = postProject
+		{BCF4F569-D8E2-4329-857C-3BC8E08F3408} = {BCF4F569-D8E2-4329-857C-3BC8E08F3408}
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationService.Domain", "NotificationService.Domain\NotificationService.Domain.csproj", "{BCF4F569-D8E2-4329-857C-3BC8E08F3408}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationService.Infrastructure", "NotificationService.Infrastructure\NotificationService.Infrastructure.csproj", "{BFB35EBF-6378-42FE-ABAB-9108362BB030}"
+	ProjectSection(ProjectDependencies) = postProject
+		{44DD89AB-1639-48FA-A29F-F68219DAC3FD} = {44DD89AB-1639-48FA-A29F-F68219DAC3FD}
+		{BCF4F569-D8E2-4329-857C-3BC8E08F3408} = {BCF4F569-D8E2-4329-857C-3BC8E08F3408}
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0405FA28-32E3-4364-A8C4-6224758F62F8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0405FA28-32E3-4364-A8C4-6224758F62F8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0405FA28-32E3-4364-A8C4-6224758F62F8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0405FA28-32E3-4364-A8C4-6224758F62F8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{44DD89AB-1639-48FA-A29F-F68219DAC3FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{44DD89AB-1639-48FA-A29F-F68219DAC3FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{44DD89AB-1639-48FA-A29F-F68219DAC3FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{44DD89AB-1639-48FA-A29F-F68219DAC3FD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BCF4F569-D8E2-4329-857C-3BC8E08F3408}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BCF4F569-D8E2-4329-857C-3BC8E08F3408}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BCF4F569-D8E2-4329-857C-3BC8E08F3408}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BCF4F569-D8E2-4329-857C-3BC8E08F3408}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BFB35EBF-6378-42FE-ABAB-9108362BB030}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BFB35EBF-6378-42FE-ABAB-9108362BB030}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BFB35EBF-6378-42FE-ABAB-9108362BB030}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BFB35EBF-6378-42FE-ABAB-9108362BB030}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {D2F4A25F-9377-4EBE-B936-FDFB0AE997EC}
+	EndGlobalSection
+EndGlobal
