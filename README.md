@@ -62,8 +62,8 @@ Each service owns its own business logic and persistence. A single SQL Server in
   "customerEmail": "customer@example.com",
   "productCode": "ABC123",
   "quantity": 2
-}```
-
+}
+```
 
 ## Resiliency & Error Handling Strategy
 
