@@ -1,73 +1,60 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using OrderService.API.Contracts;
-using OrderService.Application.Commands;
-using OrderService.Application.Handlers;
-using OrderService.Infrastructure.Persistence;
+using OrderService.API.Models;
+using OrderService.Application.Contracts;
+using OrderService.Application.Events;
+using OrderService.Application.Results;
+using OrderService.Application.Services;
+using OrderService.Domain.Entities;
 
-namespace OrderService.API.Controllers
+namespace OrderService.API.Controllers;
+
+[ApiController]
+[Route("api/orders")]
+public class OrdersController : ControllerBase
 {
-    [ApiController]
-    [Route("api/orders")]
-    public class OrdersController : ControllerBase
+    private readonly IOrderService _orderService;
+    private readonly IEventPublisher _publisher;
+    public OrdersController(IOrderService orderService, IEventPublisher publisher)
     {
-        private readonly ICreateOrderHandler _createOrderHandler;
-        private readonly OrderDbContext _dbContext;
+        _orderService = orderService;
+        _publisher = publisher; 
+    }
 
-        public OrdersController(ICreateOrderHandler createOrderHandler, OrderDbContext dbContext)
+    [HttpPost]
+    public async Task<IActionResult> CreateOrder(
+        [FromBody] CreateOrderRequest request,
+        [FromHeader(Name = "Idempotency-Key")] string idempotencyKey)
+    {
+        if (string.IsNullOrWhiteSpace(idempotencyKey))
         {
-            _createOrderHandler = createOrderHandler;
-            _dbContext = dbContext;
+            return BadRequest(
+                ApiResponse<object>.Fail(
+                    "Idempotency-Key header is required"));
         }
 
-        [HttpPost]
-        public async Task<IActionResult> CreateOrder(
-            [FromBody] CreateOrderRequest request,
-            [FromHeader(Name = "Idempotency-Key")] string idempotencyKey)
-        {
-            if (string.IsNullOrWhiteSpace(idempotencyKey))
-            {
-                return BadRequest("Idempotency-Key header is required.");
-            }
+        var result = await _orderService.CreateOrderAsync(request, idempotencyKey);
 
-            if (!ModelState.IsValid)
-            {
-                return ValidationProblem(ModelState);
-            }
+        return Ok(
+            ApiResponse<CreateOrderResult>.Ok(
+                result,
+                "Order created successfully"));
+    }
 
-            var command = new CreateOrderCommand(
-                request.CustomerEmail,
-                request.ProductCode,
-                request.Quantity,
-                idempotencyKey
-            );
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var order = await _orderService.GetByIdAsync(id);
 
-            var order = await _createOrderHandler.HandleAsync(command);
+        return Ok(
+            ApiResponse<Order>.Ok(order));
+    }
 
-            return Ok(order);
-        }
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var orders = await _orderService.GetAllAsync();
 
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var orders = await _dbContext.Orders
-                .OrderByDescending(o => o.CreatedAt)
-                .ToListAsync();
-
-            return Ok(orders);
-        }
-
-        [HttpGet("{id:guid}")]
-        public async Task<IActionResult> GetById(Guid id)
-        {
-            var order = await _dbContext.Orders.FindAsync(id);
-
-            if (order == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(order);
-        }
+        return Ok(
+            ApiResponse<IEnumerable<Order>>.Ok(orders));
     }
 }

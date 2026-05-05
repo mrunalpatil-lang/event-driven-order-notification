@@ -12,8 +12,8 @@ namespace OrderService.Domain.Entities
         public string CustomerEmail { get; private set; }
         public string ProductCode { get; private set; }
         public int Quantity { get; private set; }
-        public string Status { get; private set; }
-        public DateTime CreatedAt { get; private set; }
+        public string Status { get; private set; } = "Created";
+        public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
 
         private Order() { }
 
@@ -23,8 +23,9 @@ namespace OrderService.Domain.Entities
             CustomerEmail = customerEmail;
             ProductCode = productCode;
             Quantity = quantity;
-            Status = "CREATED";
+            Status = "Created";
             CreatedAt = DateTime.UtcNow;
+
         }
     }
 }

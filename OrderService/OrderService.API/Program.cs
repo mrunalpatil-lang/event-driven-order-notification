@@ -1,62 +1,67 @@
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using OrderService.API.Middleware;
 using OrderService.Application.Events;
-using OrderService.Application.Handlers;
-using OrderService.Infrastructure;
+using OrderService.Application.Services;
+using OrderService.Application.Validators;
 using OrderService.Infrastructure.Messaging;
 using OrderService.Infrastructure.Persistence;
+using RabbitMQ.Client;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// -------------------- Services --------------------
+// Services
 
 builder.Services.AddDbContext<OrderDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddScoped<ICreateOrderHandler, CreateOrderHandler>();
-builder.Services.AddScoped<IEventPublisher, RabbitMqEventPublisher>();
+builder.Services.AddScoped<IOrderService, OrderService.Infrastructure.Services.OrderService>();
+builder.Services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-var app = builder.Build();
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<CreateOrderRequestValidator>();
 
-// -------------------- Exception Handling --------------------
-
-app.UseExceptionHandler(errorApp =>
+builder.Services.AddSingleton<IConnection>(sp =>
 {
-    errorApp.Run(async context =>
-    {
-        var exception = context.Features
-            .Get<IExceptionHandlerFeature>()?.Error;
-
-        context.Response.ContentType = "application/json";
-
-        context.Response.StatusCode = exception switch
-        {
-            ArgumentException => StatusCodes.Status400BadRequest,
-            InvalidOperationException => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status500InternalServerError
-        };
-
-        await context.Response.WriteAsJsonAsync(new
-        {
-            error = exception?.Message ?? "An unexpected error occurred."
-        });
-    });
+    var configuration = sp.GetRequiredService<IConfiguration>();
+    var factory = new ConnectionFactory { HostName = configuration["RabbitMq:Host"] };
+    return factory.CreateConnection();
 });
 
-// -------------------- Database Migration --------------------
+builder.Services.AddScoped<IEventPublisher, RabbitMqEventPublisher>();
+
+var app = builder.Build();
+
+// Exception Handling
+
+app.UseMiddleware<ExceptionMiddleware>();
+
+// Database Migration
 
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<OrderDbContext>();
-    dbContext.Database.Migrate();
+
+    try
+    {
+        dbContext.Database.Migrate();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Migration failed during Order Service startup");
+        throw;
+    }
 }
 
-// -------------------- Swagger --------------------
+// Swagger
 
 if (app.Environment.IsDevelopment())
 {
@@ -64,7 +69,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// -------------------- HTTPS (disabled in Docker) --------------------
+// HTTPS (disabled in Docker)
 
 var isRunningInContainer =
     Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";

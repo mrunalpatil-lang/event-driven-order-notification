@@ -15,9 +15,29 @@ namespace OrderService.Infrastructure.Persistence
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<IdempotencyKey>()
-                .HasIndex(x => x.Key)
-                .IsUnique();
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<Order>(entity =>
+            {
+                entity.HasKey(o => o.Id);
+
+                entity.Property(o => o.CustomerEmail)
+                      .IsRequired()
+                      .HasMaxLength(256);
+
+                entity.Property(o => o.ProductCode)
+                      .IsRequired()
+                      .HasMaxLength(100);
+
+                entity.Property(o => o.Quantity)
+                      .IsRequired();
+
+                entity.Property(o => o.Status)
+                      .IsRequired()
+                      .HasMaxLength(50);
+
+                entity.HasIndex(o => o.CustomerEmail);
+            });
         }
     }
 }

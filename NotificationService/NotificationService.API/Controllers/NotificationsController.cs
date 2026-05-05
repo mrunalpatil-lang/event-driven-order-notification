@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using NotificationService.Infrastructure.Persistence;
+using NotificationService.API.Models;
+using NotificationService.Application.Contracts;
+using NotificationService.Application.Services;
 using NotificationService.Domain.Entities;
 
 namespace NotificationService.API.Controllers
@@ -9,41 +10,27 @@ namespace NotificationService.API.Controllers
     [Route("api/notifications")]
     public class NotificationsController : ControllerBase
     {
-        private readonly NotificationDbContext _dbContext;
+        private readonly INotificationService _notificationService;
 
-        public NotificationsController(NotificationDbContext dbContext)
+        public NotificationsController(INotificationService notificationService)
         {
-            _dbContext = dbContext;
+            _notificationService = notificationService;
         }
-         
+
         [HttpGet]
-        public async Task<IActionResult> GetAll([FromQuery] Guid? orderId)
+        public async Task<IActionResult> GetAll([FromQuery] GetNotificationsRequest request)
         {
-            IQueryable<Notification> query = _dbContext.Notifications;
+            var notifications = await _notificationService.GetAllAsync(request.OrderId);
 
-            if (orderId.HasValue)
-            {
-                query = query.Where(n => n.OrderId == orderId.Value);
-            }
-
-            var notifications = await query
-                .OrderByDescending(n => n.CreatedAt)
-                .ToListAsync();
-
-            return Ok(notifications);
+            return Ok(ApiResponse<IEnumerable<Notification>>.Ok(notifications, "Notifications retrieved successfully"));
         }
 
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetById(Guid id)
         {
-            var notification = await _dbContext.Notifications.FindAsync(id);
+            var notification = await _notificationService.GetByIdAsync(id);
 
-            if (notification == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(notification);
+            return Ok(ApiResponse<Notification>.Ok(notification));
         }
     }
 }

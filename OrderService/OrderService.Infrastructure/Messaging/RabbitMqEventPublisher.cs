@@ -1,8 +1,9 @@
-﻿using System.Text;
-using System.Text.Json;
-using Microsoft.Extensions.Configuration;
-using RabbitMQ.Client;
+﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using OrderService.Application.Events;
+using RabbitMQ.Client;
+using System.Text;
+using System.Text.Json;
 
 namespace OrderService.Infrastructure.Messaging
 {
@@ -10,11 +11,13 @@ namespace OrderService.Infrastructure.Messaging
     {
         private readonly string _host;
         private readonly string _exchange;
+        private readonly ILogger<RabbitMqEventPublisher> _logger;
 
-        public RabbitMqEventPublisher(IConfiguration configuration)
+        public RabbitMqEventPublisher(IConfiguration configuration, ILogger<RabbitMqEventPublisher> logger)
         {
             _host = configuration["RabbitMq:Host"]!;
             _exchange = configuration["RabbitMq:Exchange"]!;
+            _logger = logger;
         }
 
         public Task PublishAsync<T>(T @event) where T : class
@@ -36,6 +39,11 @@ namespace OrderService.Infrastructure.Messaging
                 routingKey: string.Empty,
                 basicProperties: null,
                 body: body);
+
+
+            _logger.LogInformation(
+                       "Published event {EventType} to RabbitMQ",
+                       typeof(T).Name);
 
             return Task.CompletedTask;
         }

@@ -21,14 +21,21 @@ namespace NotificationService.Infrastructure.Persistence
             {
                 entity.HasKey(n => n.Id);
 
-                entity.HasIndex(n => n.EventId)
-                      .IsUnique();
+                entity.Property(n => n.EventId)
+                      .IsRequired();
+
+                entity.Property(n => n.OrderId)
+                      .IsRequired();
 
                 entity.Property(n => n.Type)
-                      .IsRequired();
+                      .IsRequired()
+                      .HasMaxLength(100);
 
                 entity.Property(n => n.CreatedAt)
                       .IsRequired();
+
+                entity.HasIndex(n => n.EventId)
+                      .IsUnique();
             });
         }
     }

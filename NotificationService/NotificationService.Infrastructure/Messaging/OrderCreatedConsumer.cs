@@ -34,7 +34,6 @@ namespace NotificationService.Infrastructure.Messaging
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            // Retry instead of static delay
             await Task.Delay(3000, stoppingToken);
 
             var host = _configuration["RabbitMq:Host"];
@@ -60,7 +59,13 @@ namespace NotificationService.Infrastructure.Messaging
                 type: ExchangeType.Fanout,
                 durable: true);
 
-            var queueName = _channel.QueueDeclare().QueueName;
+            var queueName = "notification.order_created.queue";
+            _channel.QueueDeclare(
+                        queue: queueName,
+                        durable: true,          // Survives server restarts
+                        exclusive: false,       // Doesn't lock to one connection
+                        autoDelete: false,      // Does NOT delete when service stops
+                        arguments: null);
             _channel.QueueBind(queueName, exchange, "");
 
             var consumer = new AsyncEventingBasicConsumer(_channel);
@@ -92,10 +97,12 @@ namespace NotificationService.Infrastructure.Messaging
                     Id = Guid.NewGuid(),
                     EventId = orderEvent.EventId,
                     OrderId = orderEvent.OrderId,
+                    CustomerEmail = orderEvent.Email,
                     Type = orderEvent.Type,
                     Delivered = true,
                     ErrorMessage = "Email sent (simulated)",
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
+                    OccurredAt = orderEvent.OccurredAt
                 };
 
                 dbContext.Notifications.Add(notification);

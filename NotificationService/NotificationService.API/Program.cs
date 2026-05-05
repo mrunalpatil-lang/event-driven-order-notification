@@ -1,60 +1,53 @@
-using Microsoft.AspNetCore.Diagnostics;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Microsoft.EntityFrameworkCore;
+using NotificationService.API.Middleware;
+using NotificationService.Application.Services;
+using NotificationService.Application.Validators;
 using NotificationService.Infrastructure.Messaging;
 using NotificationService.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// -------------------- Services --------------------
+// Services 
 builder.Services.AddLogging();
 
 builder.Services.AddDbContext<NotificationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Background service that consumes OrderCreated events
 builder.Services.AddHostedService<OrderCreatedConsumer>();
+builder.Services.AddScoped<INotificationService, NotificationService.Infrastructure.Services.NotificationService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<GetNotificationsRequestValidator>();
 
 var app = builder.Build();
 
-// -------------------- Exception Handling --------------------
+// Exception Handling 
+app.UseMiddleware<ExceptionMiddleware>();
 
-app.UseExceptionHandler(errorApp =>
-{
-    errorApp.Run(async context =>
-    {
-        var exception = context.Features
-            .Get<IExceptionHandlerFeature>()?.Error;
-
-        context.Response.ContentType = "application/json";
-
-        context.Response.StatusCode = exception switch
-        {
-            ArgumentException => StatusCodes.Status400BadRequest,
-            InvalidOperationException => StatusCodes.Status409Conflict,
-            _ => StatusCodes.Status500InternalServerError
-        };
-
-        await context.Response.WriteAsJsonAsync(new
-        {
-            error = exception?.Message ?? "An unexpected error occurred."
-        });
-    });
-});
-
-// -------------------- Database Migration --------------------
+// Database Migration 
 
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<NotificationDbContext>();
-    dbContext.Database.Migrate();
+
+    try
+    {
+        dbContext.Database.Migrate();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Migration failed during Notification Service startup");
+        throw;
+    }
 }
 
-// -------------------- Swagger --------------------
+// Swagger 
 
 if (app.Environment.IsDevelopment())
 {
@@ -62,7 +55,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// -------------------- HTTPS (disabled in Docker) --------------------
+// HTTPS (disabled in Docker) 
 
 var isRunningInContainer =
     Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
@@ -72,7 +65,7 @@ if (!isRunningInContainer)
     app.UseHttpsRedirection();
 }
 
-// -------------------- Routing --------------------
+// Routing 
 
 app.UseAuthorization();
 app.MapControllers();

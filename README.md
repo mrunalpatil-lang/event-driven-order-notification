@@ -36,8 +36,9 @@ A single SQL Server instance hosts two logical databases:
 - NotificationDb
 
 ### Idempotency
-- **Order Service**: API-level idempotency using `Idempotency-Key`.
-- **Notification Service**: event-level idempotency using `EventId`. Duplicate events are detected and safely ignored.
+- **Order Service**: API-level idempotency using `Idempotency-Key`. 
+- **Event Publishing Semantics**: Event publishing is best-effort. If an order is created but the `OrderCreated` event fails to publish (e.g., due to temporary broker unavailability), the system logs the failure to ensure the database transaction is not rolled back. 
+- **Notification Service**: Event-level idempotency using `EventId`. Duplicate events are safely detected and ignored.
 
 ---
 
